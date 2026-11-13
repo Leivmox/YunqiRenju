@@ -1,0 +1,212 @@
+# ============================================================
+#  云栖连珠 (YunqiRenju) - 坐在棋盘边的五子棋
+#
+#  玩法：右键棋盘选边入座 -> WASD 移动光标 -> 空格落子
+#  棋盘是贴地的实体格线（模仿 Roulette 赌桌点位机制），不占用真实方块，
+#  棋子下在格线交叉点上，重启后按 boards.yml 自动重建，无需资源包。
+#  颜色代码：&0-&f，HEX 颜色：&#RRGGBB
+#  材料名参考：https://hub.spigotmc.org/javadocs/spigot/org/bukkit/Material.html
+# ============================================================
+
+config-version: 5
+
+# 聊天前缀
+prefix: '&6[云栖连珠] &r'
+
+# 棋盘外观（贴地灰色格子底板 + 格线 + 交互实体）
+table:
+  # 格子底板材质（棋盘的"格子"面）
+  grid-material: BROWN_CONCRETE
+  # 格线材质（灰底配黑线，交叉点清晰）
+  line-material: BLACK_CONCRETE
+  # 9 路棋盘交点间距（格）
+  spacing-9: 0.18
+  # 15 路棋盘交点间距（格）
+  spacing-15: 0.15
+  # 格线边缘留白（格）
+  margin: 0.15
+  # 格线宽/高（格）
+  line-width: 0.02
+  # 格线浮在底板上的高度（防闪面）
+  line-float: 0.001
+  # 格线每端外伸长度（格，0 为线正好止于边缘交点）
+  line-extend: 0.1
+  # 格线整体偏移（格，世界坐标 XYZ，微调线与棋子的对齐，不随棋盘朝向变化）
+  line-offset-x: 0.0
+  line-offset-y: -0.02
+  line-offset-z: 0.0
+  # 棋子大小（格，筹码头颅形态，需小于交点间距）
+  piece-scale: 0.16
+  # 棋子整体偏移（格，世界坐标 XYZ，微调棋子与交叉点的对齐，不随棋盘朝向变化）
+  piece-offset-x: 0.08
+  piece-offset-y: -0.02
+  piece-offset-z: 0.08
+  # 棋子浮起高度（格，需高于格线：底板顶 0.022 + 线高 0.02）
+  piece-hover: 0.07
+  # 光标（正在执的子）悬浮高度（格，默认比已落棋子高一些以示区分）
+  cursor-hover: 0.12
+  # 光标是否发光（true 开启描边发光）
+  cursor-glow: false
+  # 光标头颅纹理（留空 "" 则与落子棋子同款）
+  cursor-black-skull: ""
+  cursor-white-skull: ""
+  # 黑子筹码头颅纹理（textures.minecraft.net 的纹理哈希）
+  black-skull: 9ac1050dad4591b91c008f5ad6f5617d0c866229276ea9f239fcd48a87cea75e
+  # 白子筹码头颅纹理
+  white-skull: cc6b3e6537d16c17acd8e8a84e316e52ecd4c1ae5db760fe9a5e28c264608ed8
+game:
+  # 几颗连珠获胜
+  win-length: 5
+  # 每步落子限时（秒），超时自动判负；设为 -1 关闭限时
+  turn-seconds: 60
+  # 对局结束后双方仍留座时，自动开始下一局的倒计时（秒）；设为 0 关闭自动重赛
+  rematch-seconds: 0
+  # 不安排重赛时是否自动把玩家请下座位（false = 结束后继续坐着）
+  auto-stand-on-end: false
+  # 光标移动/落子的操作间隔（毫秒），防止按键连发
+  move-interval-ms: 200
+  # 棋局定期落盘间隔（秒）：重启后恢复残局棋子（对局不恢复，需重新开局）
+  save-interval-seconds: 10
+  # 先行方：BLACK 或 WHITE
+  first-color: BLACK
+
+seat:
+  # 座位离桌边缘的距离（格）
+  distance: 0.55
+  # 座位离地高度（格，座位盔甲架所在高度）
+  height: 0.55
+  # 入座后视角俯角（度，0 为平视）
+  pitch: 22
+
+# 棋盘上方悬浮字（换行用 \n，支持 & 颜色代码）
+hologram:
+  # 悬浮字离棋盘地面的高度（格）
+  height: 2.0
+  # 无人入座时
+  no-players: "当前没有玩家正在游戏\n&f右键棋盘加入游戏"
+  # 一人入座等待对手时
+  waiting: "&e%player% &r正在等待玩家加入\n&f右键棋盘加入游戏"
+  # 双人对局中（含重赛倒计时）
+  playing: "&e%black%&r（执黑）&7和 &e%white%&r（执白）&7正在对局"
+  # 对局中第二行：正在等待谁落子（随执子方自动切换）
+  turn-black: "&f正在等待 &e%player%&f（执黑）落子"
+  turn-white: "&f正在等待 &e%player%&f（执白）落子"
+
+join-menu:
+  title: '五子棋 · 选择执子'
+  rows: 3
+  items:
+    background:
+      material: GRAY_STAINED_GLASS_PANE
+      display-name: '&7'
+    black:
+      slot: 11
+      display-name: '&0&l执黑先行'
+      lore:
+      - '&7点击加入，执黑子。'
+      - '&7黑棋先行落子。'
+    white:
+      slot: 15
+      display-name: '&f&l执白后行'
+      lore:
+      - '&7点击加入，执白子。'
+      - '&7白棋后行落子。'
+    occupied:
+      display-name: '&c%color%：已被占用'
+      lore:
+      - '&7%player% 正坐在此侧。'
+
+confirm-menu:
+  title: '投降并离开？'
+  rows: 1
+  items:
+    background:
+      material: GRAY_STAINED_GLASS_PANE
+      display-name: '&7'
+    surrender:
+      slots: [0, 1, 2, 3]
+      material: RED_STAINED_GLASS_PANE
+      display-name: '&c&l投降并离开'
+      lore:
+      - '&7本局将判你认输，'
+      - '&7连胜记录清零，对手获胜。'
+      - '&7点击确认离开。'
+    stay:
+      slots: [5, 6, 7, 8]
+      material: LIME_STAINED_GLASS_PANE
+      display-name: '&a&l继续对局'
+      lore:
+      - '&7回到座位继续下棋。'
+
+broadcast:
+  # 是否全服播报对局胜利
+  enabled: true
+  # 胜利播报格式（%winner% 胜者 / %loser% 败者 / %piece% 执子颜色）
+  win-format: '&e%winner% &6执%piece%在五子棋中战胜了 &7%loser%&6！'
+  # 达到指定连胜时的特殊播报
+  big-win:
+    enabled: true
+    min-streak: 3
+    format: '&e%winner% &6在五子棋中达成 &c%streak% &6连胜，势不可挡！'
+
+sounds:
+  # 音效使用小写命名空间格式，如 block.wood.place
+  place: block.wood.place
+  win: entity.player.levelup
+  lose: block.note_block.bass
+  join: block.note_block.pling
+
+# 各类消息文本
+messages:
+  no-permission: '&c你没有权限这样做。'
+  players-only: '&c该命令只能由玩家执行。'
+  reloaded: '&6配置已重载。'
+  board:
+    created: '&6棋盘 &e%name% &6已创建（%size% 路），右键棋盘即可加入对局。'
+    deleted: '&6棋盘 &e%name% &6已移除。'
+    exists: '&c棋盘 &7%name% &c已存在！'
+    not-found: '&c棋盘 &7%name% &c不存在！'
+    invalid-name: '&c棋盘名称无效！仅允许中文、字母、数字、下划线和连字符，最长 16 位。'
+    invalid-size: '&c棋盘尺寸无效！仅支持 9 或 15。'
+    overlapping: '&c该位置与其他棋盘区域重叠！'
+    list-empty: '&6当前没有已创建的棋盘。'
+    list-header: '&6已创建的棋盘（%amount%）：'
+    list-entry: '&e%name% &7- %size%x%size% - %state% &7(%x%, %y%, %z%)'
+    state-idle: '空闲'
+    state-waiting: '等待对手（%players%）'
+    state-playing: '对局中（%players%）'
+    removed-while-playing: '&c你所在的棋盘被管理员移除了！'
+  game:
+    black-name: '黑子'
+    white-name: '白子'
+    joined: '&6你已执%color%入座，等待对手中……'
+    seat-taken: '&c该侧已被 &7%player% &c占用！'
+    already-in-game: '&c你已经在游戏中了！请先离开当前对局。'
+    game-start: '&6双方就位，对局开始！&f%black% &7执黑 vs &f%white% &7执白，黑棋先行。'
+    # 回合提示：显示在血条上方的 action bar（每秒随倒计时刷新，不刷聊天栏）
+    your-turn-bar: '&6[云栖连珠] &r该你（%color%）落子了！剩余时间%seconds%s'
+    opponent-turn-bar: '&6[云栖连珠] &r轮到 %player%（%color%）落子! 剩余时间%seconds%s'
+    cell-occupied: '&c这一格已有棋子！'
+    timeout: '&c%player% 落子超时，本局判负！'
+    surrender: '&c%player% 选择了投降，本局判负！'
+    opponent-quit: '&c%player% 中途退出，本局判负！'
+    draw: '&6棋盘已满，本局平局！双方连胜保留，棋子保留至下一局开始。'
+    record-win: '&a胜利！当前连胜 &e%streak% &a，最高连胜 &e%best% &a，总胜场 &e%wins%&a。'
+    record-loss: '&7本局告负，连胜已清零。'
+    game-over: '&7棋子将在下一局开始时清理。你可以继续留座等待重赛，按 Shift 可离开（对局中离开需确认投降）。'
+    rematch: '&7双方均在座，&e%seconds% &7秒后开始下一局（按 Shift 离开）'
+    left: '&7你已离开棋盘。'
+    stay: '&7已回到座位，继续对局！'
+    seat-teleport-back: '&7检测到你离开了座位，已送回棋盘边。'
+    stats-header: '&6玩家 &e%player% &6的五子棋战绩：'
+    stats-line: '&7总胜场：&e%wins% &7| 当前连胜：&e%streak% &7| 最高连胜：&e%best%'
+    stats-none: '&7暂无对局记录，快去赢下第一场吧！'
+    stats-unknown: '&c找不到该玩家的战绩记录。'
+  help:
+    - '&6===== 云栖连珠 ====='
+    - '&e/renju create <名称> <9|15> &7- 在脚下创建棋盘（管理员）'
+    - '&e/renju delete <名称> &7- 移除棋盘（管理员）'
+    - '&e/renju list &7- 查看所有棋盘'
+    - '&e/renju stats [玩家] &7- 查看战绩'
+    - '&e/renju reload &7- 重载配置（管理员）'
+    - '&7游戏内：右键棋盘入座，WASD 移动光标，空格落子，Shift 离开。'

@@ -1,0 +1,23 @@
+name: YunqiRenju
+version: 1.1.15
+main: com.yunqi.renju.YunqiRenju
+api-version: '1.21'
+authors: [wu]
+description: 云栖连珠 - 坐在实体棋桌边的五子棋小游戏（参考 Roulette 赌桌机制）
+
+commands:
+  renju:
+    description: 云栖连珠五子棋
+    usage: /renju help
+    aliases: [gomoku, wzq]
+
+permissions:
+  renju.admin:
+    description: 管理棋盘（创建/删除/重载）
+    default: op
+  renju.use:
+    description: 加入五子棋对局
+    default: true
+  renju.stats:
+    description: 查看战绩
+    default: true
