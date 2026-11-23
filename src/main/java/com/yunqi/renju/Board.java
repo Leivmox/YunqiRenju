@@ -9,15 +9,12 @@ import org.bukkit.entity.Display;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.Interaction;
 import org.bukkit.entity.TextDisplay;
-import org.bukkit.inventory.ItemStack;
 import org.bukkit.util.Transformation;
 import org.joml.AxisAngle4f;
 import org.joml.Vector3f;
 
 import java.util.ArrayList;
-import java.util.EnumMap;
 import java.util.List;
-import java.util.Map;
 import java.util.UUID;
 
 /**
@@ -27,10 +24,6 @@ import java.util.UUID;
  * 所有实体不持久化：插件加载时重建、卸载时销毁，不占用任何真实方块。
  */
 public class Board {
-
-    // 默认筹码纹理（取自 Roulette chips.yml，黑 / 白筹码）
-    public static final String BLACK_SKULL = "33bbac230ba0bd526f83c5100fcfd5cd08dab35a9844416e6d4127fa54618926";
-    public static final String WHITE_SKULL = "f8dab06bb7d08660aea14be770e9044338753502a55e5e2c56f845f8658aee65";
 
     private final String name;
     private final String worldName;
@@ -44,7 +37,6 @@ public class Board {
     private UUID interactionId;
     /** 棋盘上方悬浮字（非持久化，随棋盘重建）。 */
     private TextDisplay hologram;
-    private final Map<PieceColor, ItemStack> pieceCache = new EnumMap<>(PieceColor.class);
 
     public Board(String name, String worldName, int cx, int cy, int cz, int size, float yaw) {
         this.name = name;
@@ -160,37 +152,25 @@ public class Board {
      */
     public Location seatLocation(YunqiRenju plugin, PieceColor color) {
         World world = world();
-        double dist = plugin.getConfig().getDouble("seat.distance", 0.55);
+        double dist = plugin.getConfig().getDouble("seat.distance", 0.45);
         double off = tableWidth(plugin) / 2 + (dist >= 0.1 ? dist : 0.55);
         double lz = color == PieceColor.BLACK ? -off : off;
         double[] r = rotate(0, lz);
         float yawFace = this.yaw + (color == PieceColor.BLACK ? 0f : 180f);
-        double y = groundY() + plugin.getConfig().getDouble("seat.height", 0.55);
+        double y = groundY() + plugin.getConfig().getDouble("seat.height", 1.0);
         return new Location(world, cx + 0.5 + r[0], y, cz + 0.5 + r[1], yawFace, 0f);
     }
 
-    // ==================== 棋子（筹码头颅） ====================
+    // ==================== 棋子（方块） ====================
 
-    /** 执子颜色对应的筹码头颅物品（带缓存，返回副本）。 */
-    public ItemStack pieceItem(YunqiRenju plugin, PieceColor color) {
-        ItemStack cached = pieceCache.get(color);
-        if (cached == null) {
-            boolean black = color == PieceColor.BLACK;
-            String hash = plugin.getConfig().getString(
-                    black ? "table.black-skull" : "table.white-skull",
-                    black ? BLACK_SKULL : WHITE_SKULL);
-            cached = SkullUtil.skull(hash != null && hash.length() >= 32 ? hash : (black ? BLACK_SKULL : WHITE_SKULL));
-            pieceCache.put(color, cached);
-        }
-        return cached.clone();
-    }
-
-    /** 执子光标的头颅：cursor-black/white-skull 留空则与落子棋子同款。 */
-    public ItemStack cursorItem(YunqiRenju plugin, PieceColor color) {
+    /** 执子颜色对应的棋子方块材质（black/white-piece-material 可自定义任意方块，默认黑/白混凝土）。 */
+    public Material pieceMaterial(YunqiRenju plugin, PieceColor color) {
         boolean black = color == PieceColor.BLACK;
-        String hash = plugin.getConfig().getString(black ? "table.cursor-black-skull" : "table.cursor-white-skull", "");
-        if (hash == null || hash.trim().length() < 32) return pieceItem(plugin, color);
-        return SkullUtil.skull(hash.trim());
+        Material m = Material.matchMaterial(plugin.getConfig().getString(
+                black ? "table.black-piece-material" : "table.white-piece-material",
+                black ? "BLACK_CONCRETE" : "WHITE_CONCRETE"));
+        return m != null && m.isBlock() ? m
+                : (black ? Material.BLACK_CONCRETE : Material.WHITE_CONCRETE);
     }
 
     // ==================== 实体拼装 ====================

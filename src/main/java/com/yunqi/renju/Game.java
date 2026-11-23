@@ -2,12 +2,12 @@ package com.yunqi.renju;
 
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
+import org.bukkit.Material;
 import org.bukkit.World;
 import org.bukkit.entity.ArmorStand;
-import org.bukkit.entity.ItemDisplay;
+import org.bukkit.entity.BlockDisplay;
 import org.bukkit.entity.Player;
 import org.bukkit.event.inventory.InventoryType;
-import org.bukkit.inventory.ItemStack;
 import org.bukkit.util.Transformation;
 import org.bukkit.util.Vector;
 import org.joml.AxisAngle4f;
@@ -47,9 +47,9 @@ public class Game {
     private PieceColor current;
 
     private final Map<PieceColor, int[]> cursorPos = new EnumMap<>(PieceColor.class);
-    private ItemDisplay cursor;
-    // 已落下的棋子（桌面上筹码头颅形态的 ItemDisplay）
-    private final List<ItemDisplay> pieces = new ArrayList<>();
+    private BlockDisplay cursor;
+    // 已落下的棋子（混凝土方块形态的 BlockDisplay）
+    private final List<BlockDisplay> pieces = new ArrayList<>();
 
     private long lastMoveAt;
     private long lastPlaceAt;
@@ -255,50 +255,64 @@ public class Game {
         removeCursor();
         if (state != State.PLAYING) return;
         int[] pos = cursorPos.get(current);
-        // 光标默认比已落棋子高一些以示区分（cursor-hover 可自定义）
-        double hover = plugin.getConfig().getDouble("table.cursor-hover", 0.12);
-        Location loc = board.pointLocation(plugin, pos[0], pos[1], hover);
-        World world = loc.getWorld();
-        if (world == null) return;
-        float scale = (float) plugin.getConfig().getDouble("table.piece-scale", 0.14);
-        cursor = spawnHead(loc, board.cursorItem(plugin, current), scale);
-        if (cursor != null && plugin.getConfig().getBoolean("table.cursor-glow", false)) {
+        Location loc = board.pointLocation(plugin, pos[0], pos[1], cursorHover());
+        cursor = spawnBlock(loc, board.pieceMaterial(plugin, current), pieceSize(), pieceHeightRatio());
+        if (cursor != null && plugin.getConfig().getBoolean("table.cursor-glow", true)) {
             cursor.setGlowing(true);
         }
     }
 
-    /** 在桌面交点上放一颗筹码棋子。 */
+    /** 在交点上放一颗方块棋子。 */
     private void spawnPiece(int row, int col, PieceColor color) {
-        double scale = plugin.getConfig().getDouble("table.piece-scale", 0.14);
-        double hover = plugin.getConfig().getDouble("table.piece-hover", 0.05);
-        Location loc = board.pointLocation(plugin, row, col, hover);
-        ItemDisplay piece = spawnHead(loc, color, (float) scale);
+        Location loc = board.pointLocation(plugin, row, col, pieceHover());
+        BlockDisplay piece = spawnBlock(loc, board.pieceMaterial(plugin, color), pieceSize(), pieceHeightRatio());
         if (piece != null) pieces.add(piece);
     }
 
-    /** 生成一枚筹码头颅形态的 ItemDisplay（底部对齐 loc，居中于交点）。 */
-    private ItemDisplay spawnHead(Location loc, PieceColor color, float scale) {
-        return spawnHead(loc, board.pieceItem(plugin, color), scale);
+    /** 已落棋子的贴地高度（格，相对地面；默认即为调好的视觉高度）。 */
+    private double pieceHover() {
+        return plugin.getConfig().getDouble("table.piece-hover", 0.02);
     }
 
-    private ItemDisplay spawnHead(Location loc, ItemStack item, float scale) {
+    /** 光标悬浮高度（格，只比已落棋子高一点点以示区分）。 */
+    private double cursorHover() {
+        return plugin.getConfig().getDouble("table.cursor-hover", 0.025);
+    }
+
+    /** 棋子方块边长（格）。旧版头颅的 item 模型实际几何是 8x8x8（半格），
+     * piece-scale 0.16 的视觉大小 = 0.08 格，故方块默认 0.08 保持观感一致。
+     */
+    private double pieceSize() {
+        double v = plugin.getConfig().getDouble("table.piece-size", 0.08);
+        return v >= 0.02 && v <= 1.0 ? v : 0.08;
+    }
+
+    /** 棋子高度占整块方块的比例（1.0 = 完整方块，0.4 ≈ 台阶观感）。 */
+    private double pieceHeightRatio() {
+        double v = plugin.getConfig().getDouble("table.piece-height-ratio", 0.4);
+        return v >= 0.1 && v <= 1.0 ? v : 0.4;
+    }
+
+    /** 生成一枚方块棋子（底面贴 loc，XZ 居中于交点，高度按 heightRatio 压扁成矮块）。 */
+    private BlockDisplay spawnBlock(Location loc, Material material, double size, double heightRatio) {
         World world = loc.getWorld();
         if (world == null) return null;
-        return world.spawn(loc, ItemDisplay.class, display -> {
-            display.setItemStack(item);
+        return world.spawn(loc, BlockDisplay.class, display -> {
+            display.setBlock(material.createBlockData());
             display.setTransformation(new Transformation(
-                    new Vector3f(-scale / 2f, 0f, -scale / 2f),
+                    new Vector3f((float) (-size / 2), 0f, (float) (-size / 2)),
                     new AxisAngle4f(0f, 0f, 0f, 1f),
-                    new Vector3f(scale, scale, scale),
+                    new Vector3f((float) size, (float) (size * heightRatio), (float) size),
                     new AxisAngle4f(0f, 0f, 0f, 1f)));
             display.setPersistent(false);
             display.setShadowRadius(0f);
+            display.setInvulnerable(true);
         });
     }
 
     /** 清空桌面上全部已落棋子。 */
     private void clearPieces() {
-        for (ItemDisplay piece : pieces) {
+        for (BlockDisplay piece : pieces) {
             if (piece.isValid()) piece.remove();
         }
         pieces.clear();
@@ -403,7 +417,7 @@ public class Game {
     private void tickRematch() {
         if (players.size() < 2) {
             rematchAt = -1L;
-            if (plugin.getConfig().getBoolean("game.auto-stand-on-end", false)) {
+            if (plugin.getConfig().getBoolean("game.auto-stand-on-end", true)) {
                 // 重赛取消（有人提前离座）：开了自动下座时把另一位也请下座，避免单人占座挂着
                 clearSeat(PieceColor.BLACK);
                 clearSeat(PieceColor.WHITE);
@@ -454,8 +468,7 @@ public class Game {
                     pos[0] = nr;
                     pos[1] = nc;
                     if (cursor != null && cursor.isValid()) {
-                        double hover = plugin.getConfig().getDouble("table.cursor-hover", 0.07);
-                        cursor.teleport(board.pointLocation(plugin, nr, nc, hover));
+                        cursor.teleport(board.pointLocation(plugin, nr, nc, cursorHover()));
                     }
                 }
             }
@@ -530,7 +543,7 @@ public class Game {
         long rematchDelay = plugin.getConfig().getLong("game.rematch-seconds", 5) * 1000L;
         boolean rematch = rematchDelay > 0 && players.size() == 2;
         rematchAt = rematch ? System.currentTimeMillis() + rematchDelay : -1L;
-        if (!rematch && plugin.getConfig().getBoolean("game.auto-stand-on-end", false)) {
+        if (!rematch && plugin.getConfig().getBoolean("game.auto-stand-on-end", true)) {
             // 不重赛且开了自动下座（rematch-seconds 为 0 等）：结束即请双方下座，空出座位
             clearSeat(PieceColor.BLACK);
             clearSeat(PieceColor.WHITE);

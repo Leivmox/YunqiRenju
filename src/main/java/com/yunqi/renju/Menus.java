@@ -92,11 +92,11 @@ public final class Menus {
             holder.colorSlots.put(slot, color);
             String seatName = game.getSeatName(color);
             if (seatName != null) {
-                inv.setItem(slot, item(plugin, game.getBoard().pieceItem(plugin, color),
+                inv.setItem(slot, item(plugin, new ItemStack(game.getBoard().pieceMaterial(plugin, color)),
                         "join-menu.items.occupied.display-name", "join-menu.items.occupied.lore",
                         "%color%", color.display(plugin), "%player%", seatName));
             } else {
-                inv.setItem(slot, item(plugin, game.getBoard().pieceItem(plugin, color),
+                inv.setItem(slot, item(plugin, new ItemStack(game.getBoard().pieceMaterial(plugin, color)),
                         "join-menu.items." + key + ".display-name", "join-menu.items." + key + ".lore"));
             }
         }
