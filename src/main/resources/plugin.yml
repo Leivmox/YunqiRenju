@@ -1,5 +1,5 @@
 name: YunqiRenju
-version: 1.1.18
+version: 1.2.0
 main: com.yunqi.renju.YunqiRenju
 api-version: '1.21'
 authors: [wu]

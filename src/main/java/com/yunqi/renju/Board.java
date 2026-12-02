@@ -207,19 +207,7 @@ public class Board {
 
     /** 强制加载棋盘覆盖的区块：棋盘实体均为非持久化，区块卸载会被永久丢弃（棋盘消失）。 */
     public void setForceLoaded(YunqiRenju plugin, boolean on) {
-        World world = world();
-        if (world == null) return;
-        double half = tableWidth(plugin) / 2 + 1.0;
-        double centerX = cx + 0.5, centerZ = cz + 0.5;
-        int minX = (int) Math.floor((centerX - half) / 16.0);
-        int maxX = (int) Math.floor((centerX + half) / 16.0);
-        int minZ = (int) Math.floor((centerZ - half) / 16.0);
-        int maxZ = (int) Math.floor((centerZ + half) / 16.0);
-        for (int x = minX; x <= maxX; x++) {
-            for (int z = minZ; z <= maxZ; z++) {
-                world.getChunkAt(x, z).setForceLoaded(on);
-            }
-        }
+        plugin.getBoardManager().setForceLoaded(this, on);
     }
 
     /** 生成棋盘全部实体（先清理旧实体再重建）。 */

@@ -36,6 +36,7 @@ public class Game {
     private final Board board;
 
     private State state = State.WAITING;
+    private boolean disposed;
 
     private final Map<PieceColor, UUID> players = new EnumMap<>(PieceColor.class);
     private final Map<PieceColor, String> playerNames = new EnumMap<>(PieceColor.class);
@@ -105,6 +106,11 @@ public class Game {
 
     /** 加入某一方并自动入座；双方就位后自动开局。 */
     public void join(Player player, PieceColor color) {
+        if (disposed || plugin.getBoardManager().get(board.getName()) != board
+                || plugin.getGameManager().byBoard(board) != this) {
+            plugin.send(player, "messages.board.removed-while-playing");
+            return;
+        }
         UUID existing = players.get(color);
         if (existing != null) {
             if (existing.equals(player.getUniqueId())) return;
@@ -543,11 +549,15 @@ public class Game {
         long rematchDelay = plugin.getConfig().getLong("game.rematch-seconds", 5) * 1000L;
         boolean rematch = rematchDelay > 0 && players.size() == 2;
         rematchAt = rematch ? System.currentTimeMillis() + rematchDelay : -1L;
+        settleGame(winner, result);
         if (!rematch && plugin.getConfig().getBoolean("game.auto-stand-on-end", true)) {
             // 不重赛且开了自动下座（rematch-seconds 为 0 等）：结束即请双方下座，空出座位
             clearSeat(PieceColor.BLACK);
             clearSeat(PieceColor.WHITE);
         }
+    }
+
+    private void settleGame(PieceColor winner, Result result) {
         if (result == Result.DRAW) {
             sendBoth("messages.game.draw");
             sendBoth("messages.game.game-over");
@@ -643,6 +653,13 @@ public class Game {
 
     /** 棋盘被移除或插件关闭时清场（不计胜负）。 */
     public void voidGame(boolean notify) {
+        disposed = true;
+        for (Player online : Bukkit.getOnlinePlayers()) {
+            if (online.getOpenInventory().getTopInventory().getHolder() instanceof Menus.Holder holder
+                    && holder.game == this) {
+                online.closeInventory();
+            }
+        }
         for (PieceColor color : PieceColor.values()) {
             UUID id = players.get(color);
             if (id != null) {

@@ -18,6 +18,49 @@ public class BoardManager {
     private final YunqiRenju plugin;
     private final Map<String, Board> boards = new LinkedHashMap<>();
 
+    private record ChunkRef(org.bukkit.World world, int x, int z) { }
+
+    private final Map<Board, List<ChunkRef>> boardChunks = new LinkedHashMap<>();
+    private final Map<ChunkRef, Integer> chunkReferences = new LinkedHashMap<>();
+
+    public void setForceLoaded(Board board, boolean on) {
+        if (!on) {
+            List<ChunkRef> chunks = boardChunks.remove(board);
+            if (chunks == null) return;
+            for (ChunkRef chunk : chunks) {
+                int remaining = chunkReferences.get(chunk) - 1;
+                if (remaining == 0) {
+                    chunkReferences.remove(chunk);
+                    chunk.world().removePluginChunkTicket(chunk.x(), chunk.z(), plugin);
+                } else {
+                    chunkReferences.put(chunk, remaining);
+                }
+            }
+            return;
+        }
+        if (boardChunks.containsKey(board)) return;
+        org.bukkit.World world = board.world();
+        if (world == null) return;
+        double half = board.tableWidth(plugin) / 2 + 1.0;
+        double centerX = board.getCx() + 0.5, centerZ = board.getCz() + 0.5;
+        int minX = (int) Math.floor((centerX - half) / 16.0);
+        int maxX = (int) Math.floor((centerX + half) / 16.0);
+        int minZ = (int) Math.floor((centerZ - half) / 16.0);
+        int maxZ = (int) Math.floor((centerZ + half) / 16.0);
+        List<ChunkRef> chunks = new ArrayList<>();
+        for (int x = minX; x <= maxX; x++) {
+            for (int z = minZ; z <= maxZ; z++) {
+                ChunkRef chunk = new ChunkRef(world, x, z);
+                int references = chunkReferences.getOrDefault(chunk, 0);
+                if (references == 0) world.addPluginChunkTicket(x, z, plugin);
+                chunkReferences.put(chunk, references + 1);
+                chunks.add(chunk);
+            }
+        }
+        // 释放时使用实际申请的区块，避免配置变化导致遗漏。
+        boardChunks.put(board, chunks);
+    }
+
     public BoardManager(YunqiRenju plugin) {
         this.plugin = plugin;
     }
