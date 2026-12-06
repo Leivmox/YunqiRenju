@@ -31,6 +31,10 @@ public class MenuListener implements Listener {
                 holder.game.join(player, color);
             }
             case CONFIRM -> {
+                if (!holder.game.canConfirm(player, holder.roundId)) {
+                    player.closeInventory();
+                    return;
+                }
                 if (holder.surrenderSlots.contains(raw)) {
                     player.closeInventory();
                     holder.game.surrender(player);

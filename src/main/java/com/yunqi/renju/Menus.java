@@ -23,6 +23,7 @@ public final class Menus {
     public static class Holder implements InventoryHolder {
         public final Type type;
         public final Game game;
+        public final long roundId;
         public final Map<Integer, PieceColor> colorSlots = new HashMap<>();
         public final Set<Integer> surrenderSlots = new HashSet<>();
         public final Set<Integer> staySlots = new HashSet<>();
@@ -31,6 +32,7 @@ public final class Menus {
         Holder(Type type, Game game) {
             this.type = type;
             this.game = game;
+            this.roundId = game.getRoundId();
         }
 
         void inventory(Inventory inventory) {

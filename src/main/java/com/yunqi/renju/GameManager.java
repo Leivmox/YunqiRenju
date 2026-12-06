@@ -64,6 +64,28 @@ public class GameManager {
         if (game != null) game.voidGame(notify);
     }
 
+    public boolean reloadSettings() {
+        for (Game game : games.values()) {
+            if (game.hasPlayers()) return false;
+        }
+        Map<String, List<int[]>> snapshots = new LinkedHashMap<>();
+        for (Map.Entry<String, Game> entry : games.entrySet()) {
+            snapshots.put(entry.getKey(), entry.getValue().pieceSnapshot());
+            entry.getValue().voidGame(false);
+        }
+        games.clear();
+        plugin.getBoardManager().destroyAll();
+        plugin.reloadConfig();
+        for (Board board : plugin.getBoardManager().all()) {
+            board.setForceLoaded(plugin, true);
+            board.spawnTable(plugin);
+            List<int[]> snapshot = snapshots.get(board.getName());
+            if (snapshot != null && !snapshot.isEmpty()) getOrCreate(board).restorePieces(snapshot);
+        }
+        startSaveTask();
+        return true;
+    }
+
     public void startTickTask() {
         tickTask = Bukkit.getScheduler().runTaskTimer(plugin, () -> {
             for (Game game : new ArrayList<>(games.values())) {
@@ -74,6 +96,7 @@ public class GameManager {
 
     /** 启动棋局定期落盘（game.save-interval-seconds，默认 10 秒）。 */
     public void startSaveTask() {
+        if (saveTask != null) saveTask.cancel();
         long interval = plugin.getConfig().getLong("game.save-interval-seconds", 10) * 20L;
         if (interval < 100L) interval = 200L;
         saveTask = Bukkit.getScheduler().runTaskTimer(plugin, this::saveGames, interval, interval);

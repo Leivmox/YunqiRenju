@@ -37,6 +37,19 @@ public class Game {
 
     private State state = State.WAITING;
     private boolean disposed;
+    private long roundId;
+
+    public boolean hasPlayers() {
+        return !players.isEmpty();
+    }
+
+    public long getRoundId() {
+        return roundId;
+    }
+
+    public boolean canConfirm(Player player, long menuRoundId) {
+        return !disposed && state == State.PLAYING && roundId == menuRoundId && isSeated(player);
+    }
 
     private final Map<PieceColor, UUID> players = new EnumMap<>(PieceColor.class);
     private final Map<PieceColor, String> playerNames = new EnumMap<>(PieceColor.class);
@@ -209,6 +222,7 @@ public class Game {
     }
 
     private void startGame() {
+        roundId++;
         clearPieces();
         int size = board.getSize();
         grid = new int[size][size];
@@ -220,6 +234,7 @@ public class Game {
         sendBoth("messages.game.game-start",
                 "%black%", playerNames.getOrDefault(PieceColor.BLACK, "?"),
                 "%white%", playerNames.getOrDefault(PieceColor.WHITE, "?"));
+        sendBoth("messages.game.controls");
         PieceColor first = plugin.raw("game.first-color").equalsIgnoreCase("WHITE")
                 ? PieceColor.WHITE : PieceColor.BLACK;
         beginTurn(first);
@@ -546,6 +561,7 @@ public class Game {
     private void endGame(PieceColor winner, Result result) {
         removeCursor();
         state = State.WAITING;
+        closeMenus();
         long rematchDelay = plugin.getConfig().getLong("game.rematch-seconds", 5) * 1000L;
         boolean rematch = rematchDelay > 0 && players.size() == 2;
         rematchAt = rematch ? System.currentTimeMillis() + rematchDelay : -1L;
@@ -651,15 +667,19 @@ public class Game {
         clearSeat(color);
     }
 
-    /** 棋盘被移除或插件关闭时清场（不计胜负）。 */
-    public void voidGame(boolean notify) {
-        disposed = true;
+    private void closeMenus() {
         for (Player online : Bukkit.getOnlinePlayers()) {
             if (online.getOpenInventory().getTopInventory().getHolder() instanceof Menus.Holder holder
                     && holder.game == this) {
                 online.closeInventory();
             }
         }
+    }
+
+    /** 棋盘被移除或插件关闭时清场（不计胜负）。 */
+    public void voidGame(boolean notify) {
+        disposed = true;
+        closeMenus();
         for (PieceColor color : PieceColor.values()) {
             UUID id = players.get(color);
             if (id != null) {

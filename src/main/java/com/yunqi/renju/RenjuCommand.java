@@ -200,7 +200,10 @@ public class RenjuCommand implements CommandExecutor, TabCompleter {
             plugin.send(sender, "messages.no-permission");
             return;
         }
-        plugin.reloadConfig();
+        if (!plugin.getGameManager().reloadSettings()) {
+            plugin.send(sender, "messages.reload-busy");
+            return;
+        }
         plugin.send(sender, "messages.reloaded");
     }
 

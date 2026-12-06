@@ -159,6 +159,7 @@ messages:
   no-permission: '&c你没有权限这样做。'
   players-only: '&c该命令只能由玩家执行。'
   reloaded: '&6配置已重载。'
+  reload-busy: '&c仍有玩家入座，请等待所有玩家离座后再重载配置。'
   board:
     created: '&6棋盘 &e%name% &6已创建（%size% 路），右键棋盘即可加入对局。'
     deleted: '&6棋盘 &e%name% &6已移除。'
@@ -181,6 +182,7 @@ messages:
     seat-taken: '&c该侧已被 &7%player% &c占用！'
     already-in-game: '&c你已经在游戏中了！请先离开当前对局。'
     game-start: '&6双方就位，对局开始！&f%black% &7执黑 vs &f%white% &7执白，黑棋先行。'
+    controls: '&7WASD 移动 空格落子'
     # 回合提示：显示在血条上方的 action bar（每秒随倒计时刷新，不刷聊天栏）
     your-turn-bar: '&6[云栖连珠] &r该你（%color%）落子了！剩余时间%seconds%s'
     opponent-turn-bar: '&6[云栖连珠] &r轮到 %player%（%color%）落子! 剩余时间%seconds%s'
