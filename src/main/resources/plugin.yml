@@ -2,7 +2,7 @@ name: YunqiRenju
 version: 1.2.0
 main: com.yunqi.renju.YunqiRenju
 api-version: '1.21'
-authors: [wu]
+authors: [Leivmox]
 description: 云栖连珠 - 坐在实体棋桌边的五子棋小游戏（参考 Roulette 赌桌机制）
 
 commands:
